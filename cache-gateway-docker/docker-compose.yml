@@ -1,0 +1,34 @@
+# cache-gateway docker-compose
+# One transparent caching gateway per client site.
+#
+# Usage:
+#   LAN_CIDR=192.168.88.0/24 docker compose up -d
+#
+# The gateway container must run with NET_ADMIN (it installs the nftables
+# redirect) and host networking (it is the gateway for the LAN, not a
+# service behind one). Cache and logs persist on named volumes.
+
+services:
+  cache-gateway:
+    build: .
+    container_name: cache-gateway
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - LAN_CIDR=${LAN_CIDR:-192.168.88.0/24}
+      - SQUID_PORT=${SQUID_PORT:-3128}
+      - INTERCEPT=${INTERCEPT:-true}
+    volumes:
+      - squid-cache:/var/cache/squid
+      - squid-logs:/var/log/squid
+    healthcheck:
+      test: ["CMD", "squid", "-k", "check"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  squid-cache:
+  squid-logs:
